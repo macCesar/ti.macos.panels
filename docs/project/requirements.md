@@ -13,7 +13,7 @@ The [API reference](../../README.md#api-reference) defines the six public method
 ## Compatibility
 
 - Keep `minsdk: 13.2.0` and module API version 2. Use the official `13.2.0.GA` SDK for the baseline build.
-- Build with Xcode 27.2 for iOS device, simulator, and Mac Catalyst. Include both arm64 and x86_64 in the simulator and Catalyst variants.
+- Build with Xcode 27.2 or 27.3 for iOS device, simulator, and Mac Catalyst. Include both arm64 and x86_64 in the simulator and Catalyst variants.
 - Keep the native deployment target at iOS 15.0 or its Catalyst equivalent.
 - Configure file entitlements in the host app. Calls outside Mac Catalyst must return `ERR_NOT_SUPPORTED_PLATFORM`.
 

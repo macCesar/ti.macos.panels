@@ -1,25 +1,22 @@
 # ti.macos.panels
 
-Titanium native module for Mac Catalyst file panels.
+**Deprecated as of 1.1.0.** Existing Mac Catalyst apps can keep using the six methods below. Development has moved to `ti.filedialogs`, a separate project with an asynchronous API. Changing the module ID alone won't migrate your app.
+
+Let users choose files, folders and save locations in a Titanium app on Mac Catalyst.
 
 ## Description
 
-`ti.macos.panels` wraps Apple native panels and exposes them through a JavaScript API:
+Call `ti.macos.panels` from JavaScript to open the native Mac dialogs. `NSOpenPanel` handles file and folder selection. `NSSavePanel` lets the user choose where to save a file. Your app reads or writes the returned paths with `Ti.Filesystem`.
 
-- `NSOpenPanel` for open/select actions
-- `NSSavePanel` for save destination actions
-
-The module only runs on Mac Catalyst and all methods share the same result contract, including consistent `ERR_*` codes.
+[Install the module](#installation) or [try the example app](#try-the-example-app).
 
 ## Features
 
-- Select one folder, one file, or many files
-- Document-named variants (`openDocument`, `openDocuments`)
-- Save destination picker (`saveFile`)
-- Same callback result shape for every API
-- Standard `ERR_*` error catalog
-- Option validation (including invalid path/type checks)
-- File filters with extensions and UTType identifiers
+- Choose a folder with `pickFolder()`, a file with `pickFile()` or several files with `pickFiles()`.
+- Use `openDocument()` and `openDocuments()` when the selection represents documents.
+- Suggest a filename and extension with `saveFile()`.
+- Filter by extension or UTType identifier. The module checks option types and the starting directory before opening a panel.
+- Use a callback or read the result synchronously. All six methods share the same [result fields](#unified-result-contract) and [error codes](#error-codes).
 
 ## Compatibility
 
@@ -28,23 +25,25 @@ The module only runs on Mac Catalyst and all methods share the same result contr
 - Runtime target: `macOS` via Mac Catalyst (`-T macos`)
 - `ios/manifest` must keep `mac: true`
 
-If you call it outside Mac Catalyst runtime, methods return `ERR_NOT_SUPPORTED_PLATFORM`.
+Outside Mac Catalyst, calls with valid options return `ERR_NOT_SUPPORTED_PLATFORM`.
 
 ### SDK and Xcode compatibility
 
-The official `13.2.0.GA` SDK includes the Catalyst module fixes from [tidev/titanium-sdk#14391](https://github.com/tidev/titanium-sdk/pull/14391). Use that release or a newer SDK.
+Titanium `13.2.0.GA` includes the Catalyst fixes from [tidev/titanium-sdk#14391](https://github.com/tidev/titanium-sdk/pull/14391). Use this SDK or a later release.
 
-`ios/titanium.xcconfig` defaults to `TITANIUM_SDK_VERSION = 13.2.0.GA`. This must match the installed SDK directory, including its suffix. `manifest` uses `minsdk: 13.2.0` as the minimum supported Titanium version.
+`ios/titanium.xcconfig` defaults to `TITANIUM_SDK_VERSION = 13.2.0.GA`. The version must match the installed SDK directory name, including the suffix. `manifest` uses `minsdk: 13.2.0` as the minimum supported Titanium version.
 
-For Xcode 27.2, use `node scripts/build.cjs` from the repository root. The build hook selects an explicit destination for each archive and uses the selected SDK for headers and frameworks. It does not change the globally selected SDK or patch SDK source. The build script also removes Finder metadata from the ZIP. The native deployment target is iOS 15.0 (including its Catalyst equivalent), separate from the Titanium minimum version.
+For Xcode 27.2 and 27.3, use `node scripts/build.cjs` from the repository root. The build hook gives each archive an explicit destination and reads headers and frameworks from the SDK you choose. It leaves your global SDK selection and SDK source untouched. The script also removes Finder metadata from the ZIP.
 
-To select another installed SDK, run `node scripts/build.cjs 14.0.0.fixes`. The host app must also support the lifecycle required by its Apple SDK. See [verification results](QA-CHECKLIST.md#verified-2026-11-09-module-101) for the build and runtime versions tested.
+The native deployment target is iOS 15.0 and its Catalyst equivalent. Your app must also meet the minimum for its version of TitaniumKit.
+
+To select another installed SDK, run `node scripts/build.cjs 14.0.1.GA`. Check that your app supports the lifecycle its Apple SDK requires. See [verification results](QA-CHECKLIST.md#module-110) for the build and runtime versions tested.
 
 ## Entitlements
 
-`ti.macos.panels` opens dialogs and returns paths. Configure file access entitlements in the host app's `tiapp.xml`, according to the locations it needs to read or write.
+Choose file access entitlements in your app's `tiapp.xml` based on where the app reads and writes files.
 
-Add the host app's entitlements here:
+Put the entries inside the existing `<dict>` if your app already has one.
 
 ```xml
 <!-- tiapp.xml of your app -->
@@ -59,7 +58,7 @@ Add the host app's entitlements here:
 
 ### Access via panel (user-selected paths)
 
-When the user selects a file or folder through `ti.macos.panels`, the module returns its path. A sandboxed app needs this entitlement to read and write the selection:
+For read and write access to files and folders the user selects, add this entitlement to your sandboxed app.
 
 ```xml
 <key>com.apple.security.files.user-selected.read-write</key>
@@ -70,18 +69,18 @@ The panel can return a path even when the sandbox prevents `Ti.Filesystem` from 
 
 ### Programmatic access to ~/Downloads/ (no panel required)
 
-If your app needs to write to `~/Downloads/` directly, without using any panel, add:
+Use this entitlement if your app writes directly to `~/Downloads/`.
 
 ```xml
 <key>com.apple.security.files.downloads.read-write</key>
 <true/>
 ```
 
-This entitlement permits a sandboxed app to read and write `~/Downloads/` without opening a panel. See Apple's [Downloads access entitlement](https://developer.apple.com/documentation/bundleresources/entitlements/com.apple.security.files.downloads.read-write).
+It also gives the app read access to that folder without opening a panel. See Apple's [Downloads access entitlement](https://developer.apple.com/documentation/bundleresources/entitlements/com.apple.security.files.downloads.read-write).
 
 ### Programmatic access to ~/Documents/ (no panel required)
 
-There is no first-class entitlement for `~/Documents/` equivalent to the Downloads one. Use the temporary exception entitlement:
+There’s no direct equivalent of the Downloads entitlement for `~/Documents/`. An app that needs access without a panel can request a temporary exception.
 
 ```xml
 <key>com.apple.security.temporary-exception.files.home-relative-path.read-write</key>
@@ -90,14 +89,14 @@ There is no first-class entitlement for `~/Documents/` equivalent to the Downloa
 </array>
 ```
 
-This grants read-write access to `~/Documents/` (or a subdirectory) without user interaction. Scope it as narrowly as possible (e.g. `/Documents/MyApp/` instead of `/Documents/`). Apple requires justification for this entitlement on App Store submissions. See [file access temporary exceptions](https://developer.apple.com/library/archive/documentation/Miscellaneous/Reference/EntitlementKeyReference/Chapters/AppSandboxTemporaryExceptionEntitlements.html#//apple_ref/doc/uid/TP40011195-CH5-SW7).
+The example requests read and write access to all of `~/Documents/`. If you only need a subdirectory, use its path, such as `/Documents/MyApp/`. Apple requires justification for this entitlement on App Store submissions. See [file access temporary exceptions](https://developer.apple.com/library/archive/documentation/Miscellaneous/Reference/EntitlementKeyReference/Chapters/AppSandboxTemporaryExceptionEntitlements.html#//apple_ref/doc/uid/TP40011195-CH5-SW7).
 
 ### Summary table
 
 | Goal                                     | Entitlement needed                | Needs panel? |
 | ---------------------------------------- | --------------------------------- | ------------ |
 | Read/write a file the user picked        | `user-selected.read-write`        | Yes          |
-| Read/write any path the user picked      | `user-selected.read-write`        | Yes          |
+| Read/write a folder the user picked      | `user-selected.read-write`        | Yes          |
 | Write to `~/Downloads/` programmatically | `downloads.read-write`            | No           |
 | Write to `~/Documents/` programmatically | `temporary-exception` (see above) | No           |
 
@@ -109,25 +108,23 @@ This grants read-write access to `~/Documents/` (or a subdirectory) without user
 node scripts/build.cjs
 ```
 
-Generated package:
+The build creates `ios/dist/ti.macos.panels-iphone-1.1.0.zip`.
 
-- `ios/dist/ti.macos.panels-iphone-1.0.1.zip`
+### 2. Install the module in your Titanium app
 
-### 2. Install module in your Titanium app
-
-Add this to your app `tiapp.xml`:
+Declare the module in your app’s `tiapp.xml`.
 
 ```xml
 <modules>
-  <module platform="iphone" version="1.0.1">ti.macos.panels</module>
+  <module platform="iphone" version="1.1.0">ti.macos.panels</module>
 </modules>
 ```
 
-Install or unpack the built module zip into your Titanium modules path (or your app-local `modules/iphone/...` layout).
+Unzip the package at the root of your app so the manifest lands at `modules/iphone/ti.macos.panels/1.1.0/manifest`. You can also install the ZIP in your shared Titanium modules directory.
 
 ### 3. Add entitlements in app `tiapp.xml`
 
-At minimum, add `user-selected.read-write` so panel-returned paths are usable:
+The example app reads and writes files the user selects, so it needs `user-selected.read-write`.
 
 ```xml
 <ios>
@@ -140,9 +137,11 @@ At minimum, add `user-selected.read-write` so panel-returned paths are usable:
 </ios>
 ```
 
-See [Entitlements](#entitlements) for a full breakdown of which entitlements to add depending on what directories your app accesses.
+For direct access to other folders, see [Entitlements](#entitlements).
 
 ## Usage
+
+Load the module once and try each call separately.
 
 ```js
 const macPanel = require('ti.macos.panels')
@@ -177,13 +176,49 @@ macPanel.saveFile({
   }
 
   // saveFile only picks a destination; your app writes the content.
-  Ti.Filesystem.getFile(result.path).write('Generated by ti.macos.panels')
+  if (!Ti.Filesystem.getFile(result.path).write('Generated by ti.macos.panels')) {
+    Ti.API.error('Could not write the file.')
+  }
 })
 ```
 
+With a callback, the method returns `null` or `undefined` and delivers one result, even if validation fails. Omit the callback to wait for the panel to close and get the same result directly.
+
+```js
+const selection = require('ti.macos.panels').pickFile({
+  allowedContentTypes: ['public.image']
+})
+if (selection.success) Ti.API.info(selection.path)
+```
+
+## Try the example app
+
+Install the module in a Classic Titanium sample app and set the file access entitlement in `tiapp.xml`. Copy the files below into the sample project. This replaces its entry point.
+
+| From the module | In the app |
+| --- | --- |
+| `example/app.js` | `Resources/app.js` |
+| `example/validation-tests.js` | `Resources/validation-tests.js` |
+| `example/i18n/en/strings.xml` | `i18n/en/strings.xml` |
+| `example/i18n/es/strings.xml` | `i18n/es/strings.xml` |
+
+If the app already has translations, merge the `panels_` entries into each language file. The `i18n` directory belongs next to `Resources`.
+
+Run this command from the app directory.
+
+```bash
+ti build -p ios -T macos --sdk 14.0.1.GA
+```
+
+Select a method in the sidebar and click **Run example**. When the dialog closes, the **Response** pane shows the JSON for that call. Switch methods to compare their last responses during the session.
+
+Click **Copy** in either pane to copy the JavaScript or JSON. **File access** shows the entitlement the example needs.
+
+**Save a file** writes a short sample and a timestamp to the destination you confirm. Choose a new filename to avoid replacing an existing file. If the write fails, the example reports `ERR_WRITE_FAILED`. That code comes from the example app, after `saveFile()` has returned a path.
+
 ## Screenshots
 
-GitHub will display light or dark screenshots automatically based on your theme.
+GitHub shows the native dialogs in your current theme.
 
 ### `pickFolder`
 
@@ -217,7 +252,7 @@ GitHub will display light or dark screenshots automatically based on your theme.
 
 ## Read selected files with Ti.Filesystem
 
-`ti.macos.panels` returns paths. File I/O is handled with Titanium `Ti.Filesystem`.
+Use `Ti.Filesystem.getFile()` with each path the panel returns.
 
 Single file:
 
@@ -269,7 +304,7 @@ Same behavior as `pickFiles`, but always with multi-selection enabled and `selec
 
 ### `saveFile(options?, callback?)`
 
-Selects save destination (`NSSavePanel`).
+Opens `NSSavePanel` and returns the destination. Your app decides what to write.
 
 ### Alias behavior
 
@@ -287,7 +322,7 @@ Common options:
 
 - `title: String`
 - `prompt: String`
-- `directoryURL: String` (must be an existing directory)
+- `directoryURL: String` (path to an existing directory, such as `/Users/Shared`, without a `file://` prefix)
 - `showHiddenFiles: Boolean`
 - `canCreateDirectories: Boolean`
 
@@ -302,10 +337,21 @@ Save panel options:
 
 - `defaultName: String`
 - `defaultExtension: String`
+- `allowedContentTypes: String | String[]` (UTType identifiers)
+
+### Filter priority and validation
+
+The panel uses the identifiers it recognizes in `allowedContentTypes`. If it recognizes none, it tries `allowedExtensions` when opening files or `defaultExtension` when saving. Both `txt` and `.txt` work. You can also use a custom extension.
+
+For unrestricted selection, omit the filters. An empty list or a lone dot without a usable alternative returns `ERR_INVALID_OPTIONS` before the panel opens. Every list entry must be a nonempty string.
+
+Use `true` or `false` for boolean options. The module still accepts `0` and `1` for compatibility and rejects other numbers with `ERR_INVALID_OPTIONS`. Passing `null` has the same effect as leaving an option out.
 
 ## Unified result contract
 
-All methods use this result shape for synchronous returns and callback arguments:
+Read `paths` for the full selection. If the user picks one item, you can also use `path`. For multiple items, `path`, `fileName` and `extension` are `null`. If the call fails, `paths` is empty and `code` tells you why.
+
+All six methods return these fields.
 
 ```js
 {
@@ -325,30 +371,34 @@ All methods use this result shape for synchronous returns and callback arguments
 
 ## Error codes
 
-- `ERR_NO_SELECTION`
-- `ERR_USER_CANCELLED`
-- `ERR_INVALID_OPTIONS`
-- `ERR_PANEL_UNAVAILABLE`
-- `ERR_NOT_SUPPORTED_PLATFORM`
-- `ERR_INVALID_START_DIRECTORY`
+| Code | What happened |
+| --- | --- |
+| `ERR_USER_CANCELLED` | The user closed the panel without confirming. |
+| `ERR_NO_SELECTION` | The panel closed with a confirmation but returned no usable path. |
+| `ERR_INVALID_OPTIONS` | An option has the wrong type or the panel couldn't resolve any of the requested filters. |
+| `ERR_INVALID_START_DIRECTORY` | The app couldn't find a directory at the supplied path. |
+| `ERR_PANEL_UNAVAILABLE` | The runtime couldn't provide the panel or apply the requested filter. |
+| `ERR_NOT_SUPPORTED_PLATFORM` | The app is running outside Mac Catalyst. |
+
+Both `ERR_USER_CANCELLED` and `ERR_NO_SELECTION` set `cancelled` and `canceled` to `true`. Check `code` to tell them apart.
 
 ## Build and test
 
-Build module package:
+From the repository root, build the module with the default SDK.
 
 ```bash
 node scripts/build.cjs
 ```
 
-To run the example, install the ZIP in a Classic Titanium host app and copy `example/app.js` and `example/validation-tests.js` into its `Resources` directory. Configure its file access entitlements, then run from the host app directory:
+Run the build hook and example write tests with `node --test tests/build-hook.test.cjs tests/example.test.cjs`. After building the module, run `bash tests/native.sh 13.2.0.GA` on macOS. Pass the SDK used for the build. The test links the compiled Catalyst slice and uses a simulated panel to check synchronous calls on the main thread and a worker thread.
 
-```bash
-ti build -p ios -T macos --sdk 14.0.0.fixes
-```
+TitaniumKit targets Catalyst 15.0 in Titanium 13.2.0.GA and Catalyst 16.0 in 14.0.1.GA.
+
+Follow [Try the example app](#try-the-example-app) to set up the Catalyst host.
 
 For the automated native assertions, call `require('validation-tests').run(require('ti.macos.panels'), result => Ti.API.info(JSON.stringify(result)))` in that Catalyst host.
 
-If you need to validate native slices directly with Xcode:
+To check each native slice directly, run these Xcode commands from the repository root.
 
 ```bash
 cd ios
@@ -371,7 +421,7 @@ xcodebuild -project ti.macos.panels.xcodeproj -scheme ti.macos.panels -configura
 
 ### Ti.Filesystem can't read/write a path outside the sandbox
 
-The module returns the path. If access is blocked, it is a sandbox entitlement issue in the app. Add the entitlement for the target directory. See the [Entitlements summary table](#summary-table).
+Check the app’s [file access entitlements](#summary-table), the permissions on the file and whether the path still exists. A successful selection only confirms that the panel returned a path.
 
 ### `ERR_INVALID_OPTIONS`
 
@@ -380,7 +430,7 @@ The module returns the path. If access is blocked, it is a sandbox entitlement i
 
 ### Titanium CLI build fails before compile
 
-- With Xcode 27.2, use `node scripts/build.cjs` so each archive has an explicit destination.
+- With Xcode 27.2 and 27.3, use `node scripts/build.cjs` so each archive has an explicit destination.
 - Run `node --test tests/build-hook.test.cjs` to check the build hook.
 - Run `example/validation-tests.js` inside a Catalyst host to check synchronous errors and exactly-once callbacks for all six APIs.
 

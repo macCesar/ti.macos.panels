@@ -10,9 +10,9 @@
 
 Run `node scripts/build.cjs` from the repository root. It defaults to the official Titanium `13.2.0.GA` SDK. An optional argument selects another installed SDK without changing the global selection.
 
-The hook under `scripts/hooks/` adds explicit archive destinations for Xcode 27.2 and keeps the selected SDK consistent with the native header and framework paths. It is loaded through command-specific CLI configuration and is not shipped in the module ZIP. The build script removes Finder metadata from the generated ZIP.
+The hook under `scripts/hooks/` adds explicit archive destinations for Xcode 27.2 and 27.3 and keeps the selected SDK consistent with the native header and framework paths. It is loaded through command-specific CLI configuration and is not shipped in the module ZIP. The build script removes Finder metadata from the generated ZIP.
 
-Run `node --test tests/build-hook.test.cjs` for the hook checks. Run `example/validation-tests.js` inside a Mac Catalyst Titanium host for the native assertions. Node cannot run those native assertions.
+Run `node --test tests/build-hook.test.cjs tests/example.test.cjs` for the hook and example checks. After the baseline build, run `bash tests/native.sh 13.2.0.GA` for main and worker thread tests with a simulated panel. Use the matching SDK argument after other builds. Run `example/validation-tests.js` inside a Mac Catalyst Titanium host for the native assertions. Node cannot run those native assertions.
 
 Titanium and Apple SDK versions are separate compatibility concerns. A successful module build against Titanium 13.2 does not verify the lifecycle of a complete Titanium 13.2 app built with Apple SDK 27.2. Read the QA results before describing runtime coverage.
 

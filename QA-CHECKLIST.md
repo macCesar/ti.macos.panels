@@ -4,7 +4,8 @@
 
 1. Build module zip with `node scripts/build.cjs` (official SDK `13.2.0.GA`).
 2. Install the module in a Titanium host app and declare its file access entitlements. The module manifest must retain `mac: true`.
-3. Run app with Mac Catalyst target.
+3. Follow the [example app setup](README.md#try-the-example-app), including the English and Spanish files under `i18n/`. Run the app with the Mac Catalyst target.
+4. Choose a method in the sidebar and click **Run example** for each case below. Compare the JavaScript with the options you expect. Switch between methods and check that each retains its last response. Check both Copy buttons and the File access dialog.
 
 ## API checks
 
@@ -84,6 +85,18 @@
 
 - `result.success === false`
 - `result.code === 'ERR_INVALID_START_DIRECTORY'`
+
+## Module 1.1.0
+
+Verified on 2026-12-24 with Xcode 27.3 (27C47), Titanium CLI 9.2.0 and Node 22.23.2.
+
+- Built the module with Titanium 14.0.1.GA and then 13.2.0.GA. Both produced device arm64, simulator arm64/x86_64 and Catalyst arm64/x86_64. The final ZIP uses 13.2.0.GA.
+- Run `bash tests/native.sh 14.0.1.GA` after the 14.0.1 build and `bash tests/native.sh 13.2.0.GA` after the baseline build. Both passed with simulated panels on main and worker threads. These tests check boolean types, single and multiple selection, save and open filter priority, fallback, custom extensions, no selection and cancellation.
+- Four hook tests and four example tests passed, including a check that the copied snippets call all six methods with the same options as the app. Run `node --test tests/build-hook.test.cjs tests/example.test.cjs`.
+- The sandboxed PanelsQA host running 14.0.1.GA with the baseline module passed 468 assertions in `example/validation-tests.js`. Each of the six methods ran 13 invalid option or directory cases in both modes. Every callback fired once.
+- Seven interactive cases passed. Pick a folder, select a PNG with `public.image` and a competing TXT extension, pick two files, open a text document, open TXT and JSON together with an unknown type and fallback extensions, save with a default TXT extension and cancel a file picker. Check the saved content on disk. The system can restore the previous location. For this run the save panel started in Documents and the test used Go to Folder to select the temporary directory.
+- Reviewed the example in English and Spanish in dark mode. Checked the compact layout at 552 points in light mode using a temporary host override. Verified the multiple-document JSON response, cancellation, both copy confirmations and the file access dialog. The override is not part of the example.
+- The full host app ran with 14.0.1.GA. Coverage for 13.2.0.GA includes module builds and native tests only.
 
 ## Verified 2026-11-09 (module 1.0.1)
 

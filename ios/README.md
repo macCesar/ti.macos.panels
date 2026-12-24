@@ -12,9 +12,7 @@ cd ..
 node scripts/build.cjs
 ```
 
-The package is written to this directory, relative to `ios/`:
-
-- `dist/ti.macos.panels-iphone-1.0.1.zip`
+The build creates `dist/ti.macos.panels-iphone-1.1.0.zip` under `ios/`.
 
 ## Notes
 
@@ -23,4 +21,4 @@ The package is written to this directory, relative to `ios/`:
 - Minimum Titanium SDK: `13.2.0`
 - Catalyst support is enabled via `mac: true` in `manifest`.
 
-The default build SDK is the official `13.2.0.GA`. Pass another installed SDK as an argument to the script. The hook runs during this repository's build and stays out of the module package.
+The script defaults to the official `13.2.0.GA` SDK. Pass another installed SDK as an argument to build with it. The build hook runs only in this repository. The ZIP includes the example app and its translations, and leaves out the hook.

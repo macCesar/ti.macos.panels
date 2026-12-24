@@ -1,5 +1,15 @@
 # Status
 
+Updated: 2026-12-24
+
+## Version 1.1.0
+
+Deprecated the Mac Catalyst module. The new cross-platform API lives in a separate project, `ti.filedialogs`.
+
+Implemented and verified the shared panel flow, thread handling, UTType filters and input validation. See the [QA results](../../QA-CHECKLIST.md#module-110). The baseline package is `ios/dist/ti.macos.panels-iphone-1.1.0.zip`. Local results are in `ios/build/verification-1.1.0.json`. No GitHub release has been created for this version.
+
+## Version 1.0.1 history
+
 Updated: 2026-11-09
 
 Session by: Codex (GPT-6)
@@ -36,6 +46,6 @@ Three semantic commits contain the release changes:
 
 Follow-up documentation commits record the draft and publication outcomes after the artifact build. The release source commit remains `12d4755`. Local verification details are in `ios/build/release-verification-1.0.1.json`; that generated file is ignored by Git.
 
-## Next step
+## Version 1.0.1 release completion
 
 Release preparation and publication are complete. No release actions remain for version 1.0.1.

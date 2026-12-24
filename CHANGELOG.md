@@ -5,6 +5,29 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 1.1.0 (unreleased)
+
+### Deprecated
+
+- This module remains available for existing Mac Catalyst apps. New development continues in `ti.filedialogs`.
+
+### Fixed
+
+- Return the synchronous result when a caller runs on a worker thread. Deliver one callback for asynchronous calls.
+- Reject unusable file filters instead of opening an unrestricted panel. Use the extension fallback when no content type resolves.
+- Reject numeric boolean values other than 0 and 1. Omit empty filter lists to request unrestricted selection.
+- Check the result of file writes in the example and report write failures without assuming a permissions problem.
+
+### Changed
+
+- Share validation, presentation and result construction across all six methods. Use UniformTypeIdentifiers for both open and save filters.
+- Document the existing `allowedContentTypes` option for saving. Keep the 13.2.0 minimum and module API version 2.
+
+### Added
+
+- The example app now shows the JavaScript for each method and keeps its last JSON response. Copy either pane or open the file access instructions in English or Spanish.
+- Regression checks for synchronous calls on worker threads, selection modes, filter priority, invalid inputs, callback counts and example writes.
+
 ## [1.0.1] - 2026-11-09
 
 ### Fixed
