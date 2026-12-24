@@ -1,6 +1,6 @@
 # ti.macos.panels
 
-**Deprecated as of 1.1.0.** Existing Mac Catalyst apps can keep using this API. The successor, `ti.filedialogs`, is a separate project with an asynchronous API.
+**Deprecated as of 1.1.0.** Existing Mac Catalyst apps can keep using this module. The [development version of ti.filedialogs](https://github.com/macCesar/ti.filedialogs#migrating-from-timacospanels) supports the same six Mac methods, including synchronous calls. Install the new package, update the module entry in `tiapp.xml` and change the ID in `require()`. Mobile apps use callbacks and have different file access rules.
 
 Use the native Mac file dialogs in a Titanium app running on Mac Catalyst.
 
